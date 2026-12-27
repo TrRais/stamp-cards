@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff">
+<title>Stamp card</title>
+<!-- Empty icon: stops browsers requesting a favicon.ico that does not exist -->
+<link rel="icon" href="data:,">
+<style>
+  /* ---- Brand colors: set both from the client's logo. All tints below follow. ---- */
+  :root {
+    --brand: #B85C2A;        /* logo color: stamps and accents */
+    --brand-strong: #9A4A1F; /* darker shade: button, readable with white text */
+  }
+
+  :root {
+    --text: #202020;
+    --muted: color-mix(in srgb, var(--brand) 8%, #606060);
+    --border: color-mix(in srgb, var(--brand) 6%, #dadada);
+    --slot-off: color-mix(in srgb, var(--brand) 10%, #8a8a8a);
+    --page: color-mix(in srgb, var(--brand) 2%, #f9f9f9);
+    --disabled: color-mix(in srgb, var(--brand) 5%, #ebebeb);
+    --error: #b42318;
+    --tint: color-mix(in srgb, var(--brand) 9%, white);
+    --ring: color-mix(in srgb, var(--brand) 28%, transparent);
+    --ease: cubic-bezier(.22, .8, .3, 1);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  /* Make sure the hidden attribute always beats the display rules below */
+  [hidden] { display: none !important; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: clamp(20px, 8vh, 96px) 16px 32px;
+    background: linear-gradient(180deg, var(--tint), var(--page) 65%) no-repeat var(--page);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 40px 24px 28px;
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, .06);
+    border-radius: 24px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 18px 48px -12px rgba(0, 0, 0, .14);
+    text-align: center;
+    animation: rise .5s var(--ease) both;
+  }
+
+  .logo {
+    display: block;
+    max-width: min(220px, 80%);
+    max-height: 96px;
+    margin: 0 auto 24px;
+    object-fit: contain;
+  }
+
+  /* For logos with their own solid background: it fills the top of the card */
+  .card.has-panel { padding-top: 0; overflow: hidden; }
+  .has-panel .logo {
+    width: calc(100% + 48px);
+    max-width: none;
+    height: 188px;
+    max-height: none;
+    margin: 0 -24px 28px;
+    padding: 14px 24px;
+  }
+
+  h1, h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 650;
+    line-height: 1.25;
+    letter-spacing: -.02em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  h2 { font-size: 1.25rem; }
+
+  p { margin: 0; overflow-wrap: anywhere; text-wrap: pretty; }
+  .sub { margin-top: 8px; color: var(--muted); text-wrap: balance; }
+  .count { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .error { margin-top: 16px; color: var(--error); font-size: .9375rem; }
+
+  .notice {
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: var(--tint);
+    font-size: .9375rem;
+  }
+
+  .demo-note {
+    margin: 0 0 20px;
+    padding: 8px 12px;
+    border: 1px dashed var(--slot-off);
+    border-radius: 10px;
+    color: var(--muted);
+    font-size: .8125rem;
+  }
+  .has-panel .demo-note { margin-top: 0; }
+
+  /* ---- Stamps ---- */
+  .stamps {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center; /* centers a last row with fewer than five */
+    gap: 10px;
+    max-width: 320px;
+    margin: 24px auto 12px;
+  }
+
+  .stamp {
+    display: grid;
+    place-items: center;
+    width: calc((100% - 40px) / 5); /* five per row, minus four gaps */
+    aspect-ratio: 1;
+    border: 2px dashed var(--slot-off);
+    border-radius: 50%;
+    color: var(--slot-off);
+    font-size: .9375rem;
+    font-weight: 600;
+  }
+
+  .stamp svg {
+    width: 52%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .stamp.on { border: 2px solid var(--brand); background: var(--brand); color: #fff; }
+  .stamp.new { animation: pop .45s var(--ease); }
+
+  /* ---- Buttons ---- */
+  .actions { margin-top: 24px; }
+
+  .primary {
+    display: block;
+    width: 100%;
+    min-height: 54px;
+    padding: 14px 20px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--brand-strong);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    letter-spacing: -.005em;
+    box-shadow: 0 8px 20px -8px var(--brand-strong);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background .18s, box-shadow .18s, transform .18s var(--ease);
+  }
+
+  .primary:active:enabled { transform: scale(.98); }
+  .primary:disabled { background: var(--disabled); color: var(--muted); box-shadow: none; cursor: not-allowed; }
+
+  .reward { margin-top: 20px; padding: 24px 20px 20px; border-radius: 18px; background: var(--tint); }
+  .reward h2:focus { outline: none; }
+
+  /* ---- PIN prompt for the worker ---- */
+  dialog {
+    width: calc(100% - 32px);
+    max-width: 360px;
+    margin: clamp(20px, 14vh, 140px) auto auto; /* stays above the keyboard */
+    padding: 28px 24px 16px;
+    border: 0;
+    border-radius: 24px;
+    color: var(--text);
+    text-align: center;
+    box-shadow: 0 18px 48px -12px rgba(0, 0, 0, .4);
+  }
+
+  dialog::backdrop { background: rgba(0, 0, 0, .5); }
+
+  .pin-label { display: block; margin: 8px 0 16px; color: var(--muted); font-size: .9375rem; }
+
+  .pin {
+    display: block;
+    width: 100%;
+    min-height: 52px;
+    margin-bottom: 12px;
+    border: 1px solid var(--slot-off);
+    border-radius: 14px;
+    background: #fff;
+    color: var(--text);
+    font: inherit;
+    font-size: 1.25rem; /* below 16px, iOS zooms the page on focus */
+    letter-spacing: .3em;
+    text-align: center;
+  }
+
+  .pin:focus {
+    outline: 1px solid var(--brand-strong);
+    outline-offset: -1px;
+    border-color: var(--brand-strong);
+    box-shadow: 0 0 0 4px var(--ring);
+  }
+
+  .link {
+    min-height: 44px;
+    margin-top: 12px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: .8125rem;
+    text-decoration: underline;
+    text-decoration-color: var(--border);
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+
+  .primary:focus-visible, .link:focus-visible {
+    outline: 2px solid var(--brand-strong);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) {
+    .primary:hover:enabled { background: color-mix(in srgb, var(--brand-strong) 88%, black); }
+    .link:hover { color: var(--brand-strong); text-decoration-color: currentColor; }
+  }
+
+  /* Moved off screen, because many bots skip fields set to display: none */
+  .trap { position: absolute; left: -9999px; }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+  @keyframes pop { from { transform: scale(.4); } 55% { transform: scale(1.18); } }
+
+  @media (min-width: 480px) {
+    .card { padding: 48px 40px 32px; }
+    .has-panel .logo { width: calc(100% + 80px); height: 220px; margin: 0 -40px 32px; }
+  }
+
+  /* ---- Legal links ---- */
+  .legal { display: flex; justify-content: center; gap: 8px; margin-top: 16px; }
+  .legal a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: .8125rem;
+    text-decoration: none;
+  }
+  .legal a:focus-visible { outline: 2px solid var(--brand-strong); }
+  @media (hover: hover) { .legal a:hover { color: var(--brand-strong); text-decoration: underline; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="card" id="card">
+  <img class="logo" id="logo" alt="" hidden>
+  <p class="demo-note" id="demoNote" hidden></p>
+
+  <h1 id="headline"></h1>
+  <p class="sub" id="offer"></p>
+
+  <div class="stamps" id="stamps" role="img"></div>
+  <p class="count" id="count" aria-hidden="true"></p>
+
+  <!-- Shown once the card is full -->
+  <section class="reward" id="reward" hidden>
+    <h2 id="rewardTitle" tabindex="-1"></h2>
+    <p class="sub" id="rewardHint"></p>
+  </section>
+
+  <!-- "+1 Stamp", or "Redeem" once the card is full. Both ask for the PIN. -->
+  <div class="actions">
+    <button class="primary" id="actionBtn" type="button"></button>
+  </div>
+
+  <p class="notice" id="notice" role="status" hidden></p>
+  <p class="error" id="error" role="alert" hidden></p>
+
+  <button class="link" id="saveBtn" type="button" hidden></button>
+</main>
+
+<!-- The worker types the PIN here. Only the client's script can check it. -->
+<dialog id="pinDialog" aria-labelledby="pinTitle">
+  <form id="pinForm" autocomplete="off" novalidate>
+    <h2 id="pinTitle"></h2>
+    <label class="pin-label" id="pinLabel" for="pin"></label>
+    <!-- "one-time-code" discourages phones from offering to save the PIN -->
+    <input class="pin" id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="one-time-code">
+
+    <!-- Honeypot: invisible to people, but simple bots fill it in -->
+    <div class="trap" aria-hidden="true">
+      <label for="website">Website</label>
+      <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+    </div>
+
+    <button class="primary" id="confirmBtn" type="submit" disabled></button>
+    <button class="link" id="cancelBtn" type="button"></button>
+  </form>
+</dialog>
+
+<footer class="legal">
+  <a id="impressumLink" target="_blank" rel="noopener noreferrer" hidden></a>
+  <a id="privacyLink" target="_blank" rel="noopener noreferrer" hidden></a>
+</footer>
+
+<script>
+/* ==========================================================================
+   CLIENT_CONFIG: the only block to edit for each client.
+   Everything here is visible in the page source, so never add the staff PIN
+   or passwords. The PIN belongs only in the client's Apps Script.
+   ========================================================================== */
+const CLIENT_CONFIG = {
+  // Exactly the folder name. Keeps cards of different clients apart when their
+  // pages share one address. Never change it after going live.
+  clientId: "demo-cafe",
+
+  // Shown as the headline
+  clientName: "Demo Café",
+
+  // Image file next to this page, or a full https:// image URL
+  logoUrl: "./logo.svg",
+
+  // Only for logos with a solid background: that exact color, such as
+  // "#000000". Leave as "" for transparent or white logos.
+  logoBackground: "",
+
+  // The page follows the visitor's phone language: German, Turkish or English.
+  // This one is used when the phone is set to anything else ("de", "tr", "en").
+  fallbackLanguage: "de",
+
+  // Stamps needed for a reward, 2 to 20. Keep it equal to TARGET_STAMPS in
+  // the client's Apps Script. If they differ, the script's number wins.
+  targetStamps: 10,
+
+  // What the customer gets, in every language
+  reward: {
+    de: "1 Heißgetränk gratis",
+    tr: "1 sıcak içecek hediye",
+    en: "1 free hot drink"
+  },
+
+  // The client's own legal pages, shown below the card. "" hides a link.
+  impressumUrl: "",
+  privacyUrl: "",
+
+  // Google Apps Script Web App URL, ending in /exec.
+  // Leave as "" until the client's own script is connected.
+  formEndpoint: "",
+
+  // true: while formEndpoint is "", stamps are only simulated on this phone
+  // and any 4 digits are accepted as the PIN.
+  // Set to false before going live.
+  demoMode: true
+};
+
+/* ==========================================================================
+   App text and logic: no edits needed below this line for a new client.
+   ========================================================================== */
+
+// Everything visitors can read, in each language. Keep the meanings identical.
+const TRANSLATIONS = {
+  en: {
+    title: (name) => name + " stamp card",
+    offer: (target, reward) => "Collect " + target + " stamps: " + reward,
+    count: (n, target) => n + " of " + target + " stamps",
+    stamp: "+1 Stamp",
+    redeem: "Redeem",
+    sending: "Please wait…",
+    pinLabel: "For staff: enter the 4-digit PIN",
+    confirm: "Confirm",
+    cancel: "Cancel",
+    stamped: "Your stamp has been added!",
+    rewardTitle: (reward) => "Reward unlocked: " + reward,
+    rewardHint: "Please hand your phone to a member of staff to claim your reward.",
+    redeemed: (time) => "Reward redeemed on " + time + ". Enjoy! A new card has started.",
+    wrongPin: "That PIN is not correct.",
+    blocked: "This card is blocked after too many wrong PINs. Your stamps are safe. Please ask a member of staff.",
+    locked: "Too many wrong PINs. Please try again later.",
+    save: "Save my card",
+    saveTitle: "My stamp card",
+    saved: "Your personal link has been copied. Keep it, for example in your notes, and do not share it. It restores your card.",
+    saveManual: "Copy and keep your personal link. It restores your card:",
+    replaceCard: "This link contains a different stamp card. Replace the card on this phone with it?",
+    error: "Sorry, we couldn't reach your stamp card. Please check your connection and try again.",
+    demo: "Demo: stamps are only simulated. Any 4 digits work as the PIN.",
+    impressum: "Legal Notice",
+    privacy: "Privacy Policy"
+  },
+  de: {
+    title: (name) => name + " Stempelkarte",
+    offer: (target, reward) => target + " Stempel sammeln: " + reward,
+    count: (n, target) => n + " von " + target + " Stempeln",
+    stamp: "+1 Stempel",
+    redeem: "Einlösen",
+    sending: "Bitte warten…",
+    pinLabel: "Für das Personal: 4-stellige PIN eingeben",
+    confirm: "Bestätigen",
+    cancel: "Abbrechen",
+    stamped: "Ihr Stempel wurde hinzugefügt!",
+    rewardTitle: (reward) => "Prämie freigeschaltet: " + reward,
+    rewardHint: "Bitte geben Sie Ihr Handy kurz unserem Personal, um Ihre Prämie zu erhalten.",
+    redeemed: (time) => "Prämie eingelöst am " + time + ". Viel Freude damit! Eine neue Karte hat begonnen.",
+    wrongPin: "Diese PIN ist nicht korrekt.",
+    blocked: "Diese Karte ist nach zu vielen falschen PINs gesperrt. Ihre Stempel bleiben erhalten. Bitte wenden Sie sich an unser Personal.",
+    locked: "Zu viele falsche PINs. Bitte versuchen Sie es später erneut.",
+    save: "Meine Karte sichern",
+    saveTitle: "Meine Stempelkarte",
+    saved: "Ihr persönlicher Link wurde kopiert. Bewahren Sie ihn auf, zum Beispiel in Ihren Notizen, und geben Sie ihn nicht weiter. Er stellt Ihre Karte wieder her.",
+    saveManual: "Kopieren Sie Ihren persönlichen Link und bewahren Sie ihn auf. Er stellt Ihre Karte wieder her:",
+    replaceCard: "Dieser Link enthält eine andere Stempelkarte. Soll sie die Karte auf diesem Handy ersetzen?",
+    error: "Ihre Stempelkarte ist leider nicht erreichbar. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    demo: "Demo: Stempel werden nur simuliert. Als PIN gehen beliebige 4 Ziffern.",
+    impressum: "Impressum",
+    privacy: "Datenschutz"
+  },
+  tr: {
+    title: (name) => name + " damga kartı",
+    offer: (target, reward) => target + " damga toplayın: " + reward,
+    count: (n, target) => target + " damgadan " + n + " tanesi toplandı",
+    stamp: "+1 Damga",
+    redeem: "Ödülü kullan",
+    sending: "Lütfen bekleyin…",
+    pinLabel: "Personel için: 4 haneli PIN'i girin",
+    confirm: "Onayla",
+    cancel: "İptal",
+    stamped: "Damganız eklendi!",
+    rewardTitle: (reward) => "Ödül kazandınız: " + reward,
+    rewardHint: "Ödülünüzü almak için lütfen telefonunuzu personelimize verin.",
+    redeemed: (time) => "Ödül kullanıldı: " + time + ". Afiyet olsun! Yeni kartınız başladı.",
+    wrongPin: "Bu PIN doğru değil.",
+    blocked: "Bu kart, çok fazla yanlış PIN girildiği için engellendi. Damgalarınız silinmedi. Lütfen personelimize danışın.",
+    locked: "Çok fazla yanlış PIN girildi. Lütfen daha sonra tekrar deneyin.",
+    save: "Kartımı kaydet",
+    saveTitle: "Damga kartım",
+    saved: "Kişisel bağlantınız kopyalandı. Örneğin notlarınızda saklayın ve kimseyle paylaşmayın. Kartınızı geri yükler.",
+    saveManual: "Kişisel bağlantınızı kopyalayıp saklayın. Kartınızı geri yükler:",
+    replaceCard: "Bu bağlantı farklı bir damga kartı içeriyor. Bu telefondaki kartın yerine geçsin mi?",
+    error: "Üzgünüz, damga kartınıza ulaşılamadı. Lütfen bağlantınızı kontrol edip tekrar deneyin.",
+    demo: "Demo: damgalar yalnızca simüle edilir. PIN olarak herhangi 4 rakam girilebilir.",
+    impressum: "Künye",
+    privacy: "Gizlilik Politikası"
+  }
+};
+
+(function () {
+  "use strict";
+
+  const SEND_TIMEOUT_MS = 30000;
+  const DEMO_DELAY_MS = 500;
+  const CARD_ID_PATTERN = /^c[0-9a-f]{32}$/;
+  const STORAGE_KEY = "stamp-card:" + CLIENT_CONFIG.clientId;
+  const CHECK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const GIFT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C9 7 7 6 7 4.5S10.5 2 12 7c1.5-5 5-4 5-2.5S15 7 12 7"/></svg>';
+
+  const isDemo = CLIENT_CONFIG.demoMode && !CLIENT_CONFIG.formEndpoint;
+
+  const $ = (id) => document.getElementById(id);
+  const stampsBox = $("stamps");
+  const actionBtn = $("actionBtn");
+  const pinDialog = $("pinDialog");
+  const pinInput = $("pin");
+  const confirmBtn = $("confirmBtn");
+  const noticeBox = $("notice");
+  const errorBox = $("error");
+  const saveBtn = $("saveBtn");
+
+  /* ---- Pick the first of the phone's languages that we support ---- */
+  const language =
+    (navigator.languages || [navigator.language])
+      .map((tag) => String(tag).toLowerCase().split("-")[0]) // "de-AT" -> "de"
+      .find((code) => Object.hasOwn(TRANSLATIONS, code)) ||
+    CLIENT_CONFIG.fallbackLanguage;
+  const text = TRANSLATIONS[language] || TRANSLATIONS.en;
+  const locale = text === TRANSLATIONS.en ? "en" : language;
+  const rewardName = CLIENT_CONFIG.reward[locale];
+  document.documentElement.lang = locale;
+
+  /* ---- The card on this phone. The Sheet holds the real stamp count; the
+          copy here only avoids a blank card while the page is loading. ---- */
+  const card = loadCard();
+  let target = CLIENT_CONFIG.targetStamps;
+  let busy = false;
+  let acted = false; // a stamp or reward was requested since the page opened
+  let unanswered = null; // an action whose reply got lost, see act()
+
+  // A saved card's link carries "#c=<card ID>". The part after # is never sent
+  // to the hosting provider.
+  const linkedCard = new URLSearchParams(location.hash.slice(1)).get("c") || "";
+  clearHash(); // a shared address should not contain the card
+  restoreCard(linkedCard);
+
+  function loadCard() {
+    const empty = { id: "", stamps: 0 };
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (saved && CARD_ID_PATTERN.test(saved.id)) {
+        return { id: saved.id, stamps: Number(saved.stamps) || 0 };
+      }
+    } catch (err) { /* storage is blocked or damaged: start with an empty card */ }
+    return empty;
+  }
+
+  function storeCard() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(card));
+    } catch (err) { /* storage is blocked: the card lasts until the page closes */ }
+  }
+
+  function clearHash() {
+    if (!location.hash) return;
+    try {
+      history.replaceState(null, "", location.pathname + location.search);
+    } catch (err) { /* some browsers refuse this for local files */ }
+  }
+
+  function restoreCard(id) {
+    if (!CARD_ID_PATTERN.test(id) || id === card.id) return;
+    if (card.id && !window.confirm(text.replaceCard)) return;
+    card.id = id;
+    card.stamps = 0;
+    storeCard();
+  }
+
+  /** 32 random characters: anonymous and impossible to guess. */
+  function randomId() {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  /* ---- Fill in the client's details and all fixed text ---- */
+  document.title = text.title(CLIENT_CONFIG.clientName);
+  $("headline").textContent = CLIENT_CONFIG.clientName;
+  $("rewardTitle").textContent = text.rewardTitle(rewardName);
+  $("rewardHint").textContent = text.rewardHint;
+  $("pinLabel").textContent = text.pinLabel;
+  $("cancelBtn").textContent = text.cancel;
+  confirmBtn.textContent = text.confirm;
+  $("demoNote").textContent = text.demo;
+  $("demoNote").hidden = !isDemo;
+  saveBtn.textContent = text.save;
+
+  const logo = $("logo");
+  logo.alt = CLIENT_CONFIG.clientName;
+  // If the logo cannot load, hide it instead of showing a broken image
+  logo.addEventListener("error", () => {
+    logo.hidden = true;
+    logo.parentElement.classList.remove("has-panel");
+  });
+  if (CLIENT_CONFIG.logoUrl && CLIENT_CONFIG.logoBackground) {
+    logo.style.background = CLIENT_CONFIG.logoBackground;
+    logo.parentElement.classList.add("has-panel");
+  }
+  if (CLIENT_CONFIG.logoUrl) {
+    logo.src = CLIENT_CONFIG.logoUrl;
+    logo.hidden = false;
+  }
+
+  for (const [id, url, label] of [
+    ["impressumLink", CLIENT_CONFIG.impressumUrl, text.impressum],
+    ["privacyLink", CLIENT_CONFIG.privacyUrl, text.privacy]
+  ]) {
+    $(id).textContent = label;
+    if (url) {
+      $(id).href = url;
+      $(id).hidden = false;
+    }
+  }
+
+  /* ---- Match the screen to the current card ---- */
+  const isFull = () => card.stamps >= target;
+
+  function render(newStamp) {
+
+    $("offer").textContent = text.offer(target, rewardName);
+    $("count").textContent = card.stamps + " / " + target;
+    stampsBox.setAttribute("aria-label", text.count(card.stamps, target));
+    stampsBox.replaceChildren();
+    for (let n = 1; n <= target; n++) {
+      const slot = document.createElement("div");
+      slot.className = "stamp";
+      if (n <= card.stamps) {
+        slot.classList.add("on");
+        slot.innerHTML = CHECK_ICON;
+        if (newStamp && n === card.stamps) slot.classList.add("new");
+      } else if (n === target) {
+        slot.innerHTML = GIFT_ICON;
+      } else {
+        slot.textContent = n;
+      }
+      stampsBox.appendChild(slot);
+    }
+
+    $("reward").hidden = !isFull();
+    actionBtn.disabled = busy; // blocks double-posts while sending
+    actionBtn.textContent = busy ? text.sending : isFull() ? text.redeem : text.stamp;
+
+    // Demo stamps exist only on this phone, so a link could not restore them
+    saveBtn.hidden = isDemo || !card.id;
+  }
+
+  function showMessage(notice, error) {
+    noticeBox.textContent = notice || "";
+    noticeBox.hidden = !notice;
+    errorBox.textContent = error || "";
+    errorBox.hidden = !error;
+  }
+
+  function formatTime(date) {
+    return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : locale, {
+      day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
+    }).format(date);
+  }
+
+  /* ---- Talk to the client's Apps Script ---- */
+
+  /**
+   * Sends one request and returns the reply. Throws unless it was accepted.
+   * URL-encoded data avoids the CORS preflight that Apps Script cannot answer.
+   */
+  async function send(payload) {
+    if (isDemo) return simulate(payload);
+    if (!CLIENT_CONFIG.formEndpoint) throw new Error("CLIENT_CONFIG.formEndpoint is not set");
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
+    try {
+      const response = await fetch(CLIENT_CONFIG.formEndpoint, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: new URLSearchParams(payload),
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      // Apps Script always answers HTTP 200, so failures are in the JSON body
+      const reply = await response.json();
+      if (!reply || reply.ok !== true || !Number.isInteger(reply.stamps)) {
+        throw new Error("Endpoint rejected the request");
+      }
+      return reply;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** Demo mode: nothing leaves this phone, and the PIN is not looked at. */
+  async function simulate(payload) {
+    await new Promise((resolve) => setTimeout(resolve, DEMO_DELAY_MS));
+    if (payload.website) return { result: "status", stamps: card.stamps };
+    return payload.action === "stamp"
+      ? { result: "stamped", stamps: card.stamps + 1 }
+      : { result: "redeemed", stamps: 0 };
+  }
+
+  function applyReply(reply) {
+    card.stamps = reply.stamps;
+    if (Number.isInteger(reply.targetStamps)) target = reply.targetStamps;
+    storeCard();
+  }
+
+  /* ---- PIN prompt ---- */
+  actionBtn.addEventListener("click", () => {
+    if (busy) return;
+    showMessage();
+    $("pinTitle").textContent = isFull() ? text.redeem : text.stamp;
+    pinDialog.showModal();
+    pinInput.focus();
+  });
+
+  pinInput.addEventListener("input", () => {
+    pinInput.value = pinInput.value.replace(/\D/g, "");
+    confirmBtn.disabled = pinInput.value.length !== 4;
+  });
+
+  $("cancelBtn").addEventListener("click", () => pinDialog.close());
+
+  // However the prompt closes, the PIN does not stay on the customer's phone
+  pinDialog.addEventListener("close", clearPin);
+
+  function clearPin() {
+    pinInput.value = "";
+    confirmBtn.disabled = true;
+  }
+
+  $("pinForm").addEventListener("submit", (event) => {
+    event.preventDefault(); // never reload the page
+    const pin = pinInput.value;
+    if (busy || !/^\d{4}$/.test(pin)) return;
+    const trap = $("website").value;
+    clearPin();
+    pinDialog.close();
+    act(isFull() ? "redeem" : "stamp", pin, trap);
+  });
+
+  /** Sends "stamp" or "redeem" and shows the result. */
+  async function act(action, pin, trap) {
+    if (!card.id) card.id = "c" + randomId();
+    storeCard();
+
+    // If a reply got lost, the next try repeats its ID, and the script
+    // knows not to count the same stamp twice
+    if (!unanswered || unanswered.action !== action) {
+      unanswered = { action: action, requestId: randomId() };
+    }
+    const payload = { action: action, cardId: card.id, requestId: unanswered.requestId, pin: pin };
+    if (trap) payload.website = trap; // the script ignores these requests
+
+    busy = true;
+    acted = true;
+    showMessage();
+    render();
+    let reply;
+    try {
+      reply = await send(payload);
+    } catch (err) {
+      busy = false;
+      render();
+      showMessage("", text.error);
+      return;
+    }
+    busy = false;
+    // After a wrong PIN the earlier try is still open, so keep its ID
+    if (!["wrong_pin", "locked", "blocked"].includes(reply.result)) unanswered = null;
+    applyReply(reply);
+    render(reply.result === "stamped");
+
+    if (reply.result === "stamped" && !isFull()) showMessage(text.stamped);
+    if (reply.result === "stamped" && isFull()) $("rewardTitle").focus(); // announces the reward
+    if (reply.result === "redeemed") showMessage(text.redeemed(formatTime(new Date())));
+    if (reply.result === "wrong_pin") showMessage("", text.wrongPin);
+    if (reply.result === "locked") showMessage("", text.locked);
+    if (reply.result === "blocked") showMessage("", text.blocked);
+  }
+
+  /* ---- Saved card link: phones may delete website data after a while ---- */
+  saveBtn.addEventListener("click", async () => {
+    const link = location.origin + location.pathname + "#c=" + card.id;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: text.saveTitle, url: link });
+        return;
+      } catch (err) {
+        if (err.name === "AbortError") return; // the visitor closed the menu
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(link);
+      showMessage(text.saved);
+    } catch (err) {
+      showMessage(text.saveManual + " " + link);
+    }
+  });
+
+  // Opening a saved card's link in the same tab only changes the part after #
+  window.addEventListener("hashchange", () => location.reload());
+
+  /* ---- First view, then the real count from the Sheet ---- */
+  render();
+  if (!isDemo && card.id) {
+    send({ action: "status", cardId: card.id })
+      .then((reply) => {
+        if (acted) return; // a newer action decides
+        applyReply(reply);
+        render();
+      })
+      .catch(() => {
+        if (!acted) showMessage("", text.error);
+      });
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# Everything in this folder is private unless it is listed here.
+# To publish a client, add one line: !/<client-folder>/
+# Never list docs, apps_script.gs or apps-script/.
+/*
+!/.gitignore
+
+# Client folders. "offline:" means not published. Remove "# offline: " to
+# publish, and only after the user has approved it.
+!/demo-cafe/
+
+# Second safety net: never publish these, even inside a client folder.
+.DS_Store
+.env*
+.clasp*
+.clasprc.json
+*.gs
+*.md
+*.csv
+*.xlsx
+Code.js
+appsscript.json
