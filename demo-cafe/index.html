@@ -9,6 +9,12 @@
 <title>Stamp card</title>
 <!-- Empty icon: stops browsers requesting a favicon.ico that does not exist -->
 <link rel="icon" href="data:,">
+<!-- Home screen icon: opens full screen, like an app. The name comes from
+     CLIENT_CONFIG. Android also uses manifest.webmanifest, see the script. -->
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" id="appTitle" content="">
 <style>
   /* ---- Brand colors: set both from the client's logo. All tints below follow. ---- */
   :root {
@@ -214,6 +220,22 @@
     box-shadow: 0 0 0 4px var(--ring);
   }
 
+  /* ---- How to add the card to the home screen ---- */
+  .steps { margin: 16px 0 20px; padding-left: 24px; text-align: left; }
+  .steps li { padding: 6px 0 6px 4px; }
+  .steps li::marker { color: var(--brand-strong); font-weight: 600; }
+  .steps svg {
+    width: 22px;
+    height: 22px;
+    margin: 0 2px;
+    vertical-align: -5px;
+    fill: none;
+    stroke: var(--brand-strong);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
   .link {
     min-height: 44px;
     margin-top: 12px;
@@ -318,6 +340,15 @@
   </form>
 </dialog>
 
+<!-- Shown when the browser has no install prompt of its own, as on iPhones -->
+<dialog id="homeDialog" aria-labelledby="homeTitle">
+  <h2 id="homeTitle"></h2>
+  <p class="sub" id="homeIntro"></p>
+  <ol class="steps" id="homeSteps"></ol>
+  <button class="primary" id="homeClose" type="button"></button>
+  <button class="link" id="linkBtn" type="button"></button>
+</dialog>
+
 <footer class="legal">
   <a id="impressumLink" target="_blank" rel="noopener noreferrer" hidden></a>
   <a id="privacyLink" target="_blank" rel="noopener noreferrer" hidden></a>
@@ -397,6 +428,18 @@ const TRANSLATIONS = {
     blocked: "This card is blocked after too many wrong PINs. Your stamps are safe. Please ask a member of staff.",
     locked: "Too many wrong PINs. Please try again later.",
     save: "Save my card",
+    homeTitle: "Add your card to the home screen",
+    homeIntro: "It then opens like an app.",
+    homeStepsApple: [
+      "Tap the Share symbol {share} in your browser. In some versions it is behind the three dots.",
+      "Choose \"Add to Home Screen\" and confirm with \"Add\"."
+    ],
+    homeStepsOther: [
+      "Open the browser menu with the three dots.",
+      "Choose \"Add to Home screen\" or \"Install\" and confirm."
+    ],
+    homeClose: "Got it",
+    homeLink: "Save a personal link instead",
     saveTitle: "My stamp card",
     saved: "Your personal link has been copied. Keep it, for example in your notes, and do not share it. It restores your card.",
     saveManual: "Copy and keep your personal link. It restores your card:",
@@ -424,6 +467,18 @@ const TRANSLATIONS = {
     blocked: "Diese Karte ist nach zu vielen falschen PINs gesperrt. Ihre Stempel bleiben erhalten. Bitte wenden Sie sich an unser Personal.",
     locked: "Zu viele falsche PINs. Bitte versuchen Sie es später erneut.",
     save: "Meine Karte sichern",
+    homeTitle: "Karte zum Home-Bildschirm hinzufügen",
+    homeIntro: "Sie öffnet sich dann wie eine App.",
+    homeStepsApple: [
+      "Tippen Sie in Ihrem Browser auf das Teilen-Symbol {share}. In manchen Versionen finden Sie es hinter den drei Punkten.",
+      "Wählen Sie „Zum Home-Bildschirm“ und bestätigen Sie mit „Hinzufügen“."
+    ],
+    homeStepsOther: [
+      "Öffnen Sie das Browser-Menü mit den drei Punkten.",
+      "Wählen Sie „Zum Startbildschirm hinzufügen“ oder „Installieren“ und bestätigen Sie."
+    ],
+    homeClose: "Verstanden",
+    homeLink: "Stattdessen persönlichen Link sichern",
     saveTitle: "Meine Stempelkarte",
     saved: "Ihr persönlicher Link wurde kopiert. Bewahren Sie ihn auf, zum Beispiel in Ihren Notizen, und geben Sie ihn nicht weiter. Er stellt Ihre Karte wieder her.",
     saveManual: "Kopieren Sie Ihren persönlichen Link und bewahren Sie ihn auf. Er stellt Ihre Karte wieder her:",
@@ -451,6 +506,18 @@ const TRANSLATIONS = {
     blocked: "Bu kart, çok fazla yanlış PIN girildiği için engellendi. Damgalarınız silinmedi. Lütfen personelimize danışın.",
     locked: "Çok fazla yanlış PIN girildi. Lütfen daha sonra tekrar deneyin.",
     save: "Kartımı kaydet",
+    homeTitle: "Kartınızı ana ekrana ekleyin",
+    homeIntro: "Kartınız bir uygulama gibi açılır.",
+    homeStepsApple: [
+      "Tarayıcınızda Paylaş simgesine {share} dokunun. Bazı sürümlerde üç noktanın arkasındadır.",
+      "\"Ana Ekrana Ekle\" seçeneğini seçin ve \"Ekle\" ile onaylayın."
+    ],
+    homeStepsOther: [
+      "Üç noktayla tarayıcı menüsünü açın.",
+      "\"Ana ekrana ekle\" veya \"Yükle\" seçeneğini seçip onaylayın."
+    ],
+    homeClose: "Anladım",
+    homeLink: "Bunun yerine kişisel bağlantımı kaydet",
     saveTitle: "Damga kartım",
     saved: "Kişisel bağlantınız kopyalandı. Örneğin notlarınızda saklayın ve kimseyle paylaşmayın. Kartınızı geri yükler.",
     saveManual: "Kişisel bağlantınızı kopyalayıp saklayın. Kartınızı geri yükler:",
@@ -471,6 +538,15 @@ const TRANSLATIONS = {
   const STORAGE_KEY = "stamp-card:" + CLIENT_CONFIG.clientId;
   const CHECK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const GIFT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C9 7 7 6 7 4.5S10.5 2 12 7c1.5-5 5-4 5-2.5S15 7 12 7"/></svg>';
+
+  const SHARE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M8 10H5v11h14V10h-3"/></svg>';
+
+  // iPads pretend to be Macs, but Macs have no touchscreen
+  const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const isPhone = isApple || /Android/.test(navigator.userAgent);
+  // Opened from the home screen icon
+  const isInstalled = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
 
   const isDemo = CLIENT_CONFIG.demoMode && !CLIENT_CONFIG.formEndpoint;
 
@@ -549,6 +625,7 @@ const TRANSLATIONS = {
 
   /* ---- Fill in the client's details and all fixed text ---- */
   document.title = text.title(CLIENT_CONFIG.clientName);
+  $("appTitle").content = CLIENT_CONFIG.clientName;
   $("headline").textContent = CLIENT_CONFIG.clientName;
   $("rewardTitle").textContent = text.rewardTitle(rewardName);
   $("rewardHint").textContent = text.rewardHint;
@@ -558,6 +635,15 @@ const TRANSLATIONS = {
   $("demoNote").textContent = text.demo;
   $("demoNote").hidden = !isDemo;
   saveBtn.textContent = text.save;
+  $("homeTitle").textContent = text.homeTitle;
+  $("homeIntro").textContent = text.homeIntro;
+  $("homeClose").textContent = text.homeClose;
+  $("linkBtn").textContent = text.homeLink;
+  for (const step of isApple ? text.homeStepsApple : text.homeStepsOther) {
+    const item = document.createElement("li");
+    item.innerHTML = step.replace("{share}", SHARE_ICON); // our own text only
+    $("homeSteps").append(item);
+  }
 
   const logo = $("logo");
   logo.alt = CLIENT_CONFIG.clientName;
@@ -615,7 +701,8 @@ const TRANSLATIONS = {
     actionBtn.textContent = busy ? text.sending : isFull() ? text.redeem : text.stamp;
 
     // Demo stamps exist only on this phone, so a link could not restore them
-    saveBtn.hidden = isDemo || !card.id;
+    // Opened from the home screen, the card is already saved
+    saveBtn.hidden = isDemo || !card.id || isInstalled;
   }
 
   function showMessage(notice, error) {
@@ -751,9 +838,53 @@ const TRANSLATIONS = {
     if (reply.result === "blocked") showMessage("", text.blocked);
   }
 
-  /* ---- Saved card link: phones may delete website data after a while ---- */
-  saveBtn.addEventListener("click", async () => {
-    const link = location.origin + location.pathname + "#c=" + card.id;
+  /* ---- Save my card: an icon on the home screen, or a personal link ---- */
+  const cardLink = () => location.origin + location.pathname + "#c=" + card.id;
+
+  // Android browsers install the page with this file. iPhones must not see it:
+  // they would open its address, which has no card in it (see showHomeSteps).
+  if (!isApple && location.protocol.startsWith("http")) {
+    const manifest = document.createElement("link");
+    manifest.rel = "manifest";
+    manifest.href = "manifest.webmanifest";
+    document.head.append(manifest);
+  }
+
+  // Chrome on Android offers its own prompt. Keep it until the button is tapped.
+  let installPrompt = null;
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    installPrompt = event;
+  });
+
+  saveBtn.addEventListener("click", () => {
+    showMessage();
+    if (!isPhone) return saveLink();
+    if (!installPrompt) return showHomeSteps();
+    installPrompt.prompt();
+    installPrompt = null; // each prompt works only once
+  });
+
+  function showHomeSteps() {
+    // An iPhone keeps the home screen icon's data apart from the browser's, so
+    // the icon needs the card in its address. The address keeps it until the
+    // page is loaded again, in case the steps are closed before adding the icon.
+    if (isApple) {
+      try {
+        history.replaceState(null, "", cardLink());
+      } catch (err) { /* some browsers refuse this for local files */ }
+    }
+    $("homeDialog").showModal();
+  }
+
+  $("homeClose").addEventListener("click", () => $("homeDialog").close());
+  $("linkBtn").addEventListener("click", () => {
+    $("homeDialog").close();
+    saveLink();
+  });
+
+  async function saveLink() {
+    const link = cardLink();
     if (navigator.share) {
       try {
         await navigator.share({ title: text.saveTitle, url: link });
@@ -768,7 +899,7 @@ const TRANSLATIONS = {
     } catch (err) {
       showMessage(text.saveManual + " " + link);
     }
-  });
+  }
 
   // Opening a saved card's link in the same tab only changes the part after #
   window.addEventListener("hashchange", () => location.reload());
